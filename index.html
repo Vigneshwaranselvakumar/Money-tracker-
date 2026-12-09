@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+  <title>Apex20K — Monthly Earnings Target</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Tamil', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      background-color: #050507;
+      color: #f8fafc;
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+      overflow-x: hidden;
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #050507; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 9999px; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .page-enter { animation: pageEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .pop-in { animation: popIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#050507] text-zinc-100 select-none">
+
+  <!-- Toast -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Edit / Delete Day Modal -->
+  <div id="edit-day-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#0c0d10] border border-yellow-400/40 p-6 shadow-2xl pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="edit-modal-title" class="text-base font-extrabold text-yellow-400">Edit Day</h3>
+          <p id="edit-modal-sub" class="text-xs text-zinc-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeEditDayModal()" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-zinc-300 hover:text-white transition">
+          Close
+        </button>
+      </div>
+
+      <form onsubmit="saveDayEdit(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Morning Shift (₹)</label>
+          <input type="number" step="any" min="0" id="edit-morning-input" placeholder="0" class="w-full rounded-2xl bg-[#050507] border border-zinc-800 focus:border-yellow-400 focus:outline-none px-4 py-3 text-base font-bold text-white transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Evening Shift (₹)</label>
+          <input type="number" step="any" min="0" id="edit-evening-input" placeholder="0" class="w-full rounded-2xl bg-[#050507] border border-zinc-800 focus:border-yellow-400 focus:outline-none px-4 py-3 text-base font-bold text-white transition" />
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+          <button type="button" onclick="deleteSelectedDay()" class="px-4 py-3.5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-extrabold text-zinc-300 transition">
+            Delete
+          </button>
+          <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] text-black text-sm font-black transition">
+            Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#050507]/95 backdrop-blur-md border-b border-zinc-900">
+    <div class="max-w-lg mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <img src="./icons/icon-192.png" alt="Apex20K" class="w-8 h-8 rounded-xl object-cover border border-yellow-400/40" />
+        <div>
+          <h1 class="text-base font-black tracking-tight text-yellow-400 leading-none">Apex20K</h1>
+          <span id="ist-cycle-label" class="text-[11px] font-semibold text-zinc-400">IST Month</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="toggleSound()" id="sound-btn" class="px-3 py-1.5 rounded-full bg-[#0c0d10] hover:bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-yellow-400 transition">
+          Sound: ON
+        </button>
+        <button type="button" onclick="switchPage('history')" class="px-3.5 py-1.5 rounded-full bg-[#0c0d10] hover:bg-zinc-900 border border-yellow-400/35 text-[11px] font-extrabold text-yellow-300 transition">
+          History
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-5 pb-28">
+
+    <!-- PAGE 1: TARGET -->
+    <section id="page-target" class="app-page page-enter space-y-5">
+      <div class="rounded-3xl bg-[#0c0d10] border border-yellow-400/35 p-6 space-y-5">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-yellow-400/80">Monthly Target (IST)</div>
+            <div class="flex items-baseline gap-2 mt-1.5">
+              <span id="target-display-amount" class="text-3xl font-black text-yellow-400">₹20,000</span>
+              <button type="button" onclick="toggleTargetEditor()" class="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-yellow-300 transition">
+                Edit Target
+              </button>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] font-semibold text-zinc-400">Earned This Month</div>
+            <div id="earned-month-amount" class="text-xl font-black text-white mt-1">₹0</div>
+          </div>
+        </div>
+
+        <div id="target-edit-box" class="hidden pt-3 border-t border-zinc-800/90 space-y-3 pop-in">
+          <label class="block text-xs font-semibold text-zinc-300">Set Monthly Target Amount (₹)</label>
+          <div class="flex gap-2.5">
+            <input type="number" step="any" min="1" id="target-input" class="flex-1 rounded-2xl bg-[#050507] border border-yellow-400/50 focus:border-yellow-400 focus:outline-none px-4 py-2.5 text-base font-extrabold text-yellow-400" />
+            <button type="button" onclick="saveTargetAmount()" class="px-5 py-2.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-black text-xs font-black transition">
+              Apply
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs font-semibold mb-2">
+            <span class="text-zinc-400">Monthly Progress</span>
+            <span id="target-progress-pct" class="text-yellow-400 font-extrabold">0%</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-[#050507] border border-zinc-800 overflow-hidden">
+            <div id="target-progress-bar" class="h-full bg-yellow-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3.5 pt-1">
+          <div class="rounded-2xl bg-[#050507] border border-zinc-800/90 p-4">
+            <div class="text-[11px] font-semibold text-zinc-400">Month Balance Left</div>
+            <div id="month-balance-left" class="text-xl font-black text-yellow-400 mt-1">₹20,000</div>
+          </div>
+          <div class="rounded-2xl bg-[#050507] border border-yellow-400/45 p-4">
+            <div class="text-[11px] font-semibold text-yellow-300/90">Remaining Today</div>
+            <div id="remaining-today-amount" class="text-xl font-black text-yellow-400 mt-1">₹0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-[#0c0d10] border border-zinc-800/90 p-6 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Daily Pacing Reminder</span>
+          <span id="days-left-badge" class="text-xs font-bold text-zinc-400">-- days left</span>
+        </div>
+        <p id="pacing-reminder-text" class="text-sm font-semibold text-zinc-100 leading-relaxed"></p>
+        <p id="today-logged-sub" class="text-xs text-zinc-400"></p>
+      </div>
+    </section>
+
+    <!-- PAGE 2: ENTRY -->
+    <section id="page-entry" class="app-page hidden space-y-5">
+      <div class="rounded-3xl bg-[#0c0d10] border border-zinc-800/90 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Log Shift Earnings</h2>
+            <p id="entry-today-date" class="text-xs text-zinc-400 mt-0.5">IST Date</p>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] font-semibold text-zinc-400">Rem. Today</div>
+            <div id="entry-rem-today" class="text-base font-black text-yellow-400">₹0</div>
+          </div>
+        </div>
+
+        <form onsubmit="saveShiftEntry(event)" class="space-y-4">
+          <div class="grid grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Morning (₹)</label>
+              <input type="number" step="any" min="0" id="morning-input" oninput="updateLiveEntryPreview()" placeholder="0" class="w-full rounded-2xl bg-[#050507] border border-zinc-800 focus:border-yellow-400 focus:outline-none px-4 py-3 text-base font-bold text-white placeholder-zinc-600 transition" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-zinc-400 mb-1.5">Evening (₹)</label>
+              <input type="number" step="any" min="0" id="evening-input" oninput="updateLiveEntryPreview()" placeholder="0" class="w-full rounded-2xl bg-[#050507] border border-zinc-800 focus:border-yellow-400 focus:outline-none px-4 py-3 text-base font-bold text-white placeholder-zinc-600 transition" />
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#050507] border border-zinc-800/90 px-4 py-3 flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Day Total Preview</span>
+            <span id="live-day-total" class="text-lg font-black text-yellow-400">₹0</span>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] text-black font-black text-sm transition">
+            Save Entry
+          </button>
+        </form>
+      </div>
+
+      <!-- Vertically Scrollable 3-Column Table: Morning | Evening | Total -->
+      <div class="rounded-3xl bg-[#0c0d10] border border-zinc-800/90 overflow-hidden">
+        <div class="px-5 py-4 border-b border-zinc-800/90 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Current IST Month Ledger</h3>
+            <p class="text-[11px] text-zinc-400 mt-0.5">Tap any day row to Edit or Delete</p>
+          </div>
+          <span id="ledger-days-count" class="text-xs font-bold text-yellow-400">0 days</span>
+        </div>
+
+        <div class="max-h-72 overflow-y-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="sticky top-0 z-10 bg-[#12141a] border-b border-zinc-800 text-[11px] font-extrabold uppercase tracking-wider text-yellow-400">
+              <tr>
+                <th class="py-3 px-3.5">Morning</th>
+                <th class="py-3 px-3.5">Evening</th>
+                <th class="py-3 px-3.5 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody id="shifts-table-body" class="divide-y divide-zinc-800/70 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: HISTORY -->
+    <section id="page-history" class="app-page hidden space-y-5">
+      <div class="rounded-3xl bg-[#0c0d10] border border-zinc-800/90 p-6">
+        <h2 class="text-base font-extrabold text-white">Monthly Earnings History</h2>
+        <p class="text-xs text-zinc-400 mt-1">Completed &amp; recorded IST months summary</p>
+        <div id="history-months-list" class="mt-4 space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Compact Footer with Reset / Export / Import -->
+  <footer class="w-full max-w-lg mx-auto px-4 pb-24">
+    <div class="rounded-2xl bg-[#0c0d10] border border-zinc-900 px-4 py-3 flex items-center justify-between gap-2">
+      <button type="button" onclick="resetCurrentMonthData()" class="px-3 py-1.5 rounded-xl bg-[#050507] hover:bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-zinc-400 hover:text-yellow-400 transition">
+        Reset Month
+      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="exportApexJSON()" class="px-3 py-1.5 rounded-xl bg-[#050507] hover:bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-yellow-400 transition">
+          Export
+        </button>
+        <label class="px-3 py-1.5 rounded-xl bg-[#050507] hover:bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-zinc-200 cursor-pointer transition">
+          Import
+          <input type="file" accept=".json" class="hidden" onchange="importApexJSON(event)" />
+        </label>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Bottom 3-Tab Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#050507]/95 backdrop-blur-md border-t border-zinc-900">
+    <div class="max-w-lg mx-auto grid grid-cols-3">
+      <button type="button" onclick="switchPage('target')" id="tab-btn-target" class="py-4 text-xs font-black text-yellow-400 border-t-2 border-yellow-400 transition">
+        Target
+      </button>
+      <button type="button" onclick="switchPage('entry')" id="tab-btn-entry" class="py-4 text-xs font-bold text-zinc-400 border-t-2 border-transparent transition">
+        Entry
+      </button>
+      <button type="button" onclick="switchPage('history')" id="tab-btn-history" class="py-4 text-xs font-bold text-zinc-400 border-t-2 border-transparent transition">
+        History
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'apex20k_pwa_v1';
+    const IDB_NAME = 'apex20k_idb_v1';
+    const IDB_STORE = 'state';
+
+    function getISTInfo(now = new Date()) {
+      const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      const parts = fmt.formatToParts(now);
+      const y = Number(parts.find(p => p.type === 'year').value);
+      const m = Number(parts.find(p => p.type === 'month').value);
+      const d = Number(parts.find(p => p.type === 'day').value);
+      const mm = String(m).padStart(2, '0');
+      const dd = String(d).padStart(2, '0');
+      const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const monthName = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Kolkata',
+        month: 'short',
+        year: 'numeric'
+      }).format(now);
+      return {
+        year: y,
+        month: m,
+        day: d,
+        ym: `${y}-${mm}`,
+        isoDate: `${y}-${mm}-${dd}`,
+        displayDate: `${dd}/${mm}/${y}`,
+        daysInMonth,
+        monthName
+      };
+    }
+
+    function defaultState() {
+      return {
+        targetAmount: 20000,
+        soundEnabled: true,
+        months: {}
+      };
+    }
+
+    let state = loadState();
+    let activePage = 'target';
+    let editingDayKey = null;
+    let currentISTMonth = getISTInfo().ym;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveToIDB(snap) {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => {
+          const tx = req.result.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put({ id: 'current', data: snap });
+        };
+      } catch {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+      saveToIDB(state);
+    }
+
+    // Web Audio API Sound Effects
+    let audioCtx = null;
+    function playTone(kind = 'chime') {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (kind === 'chime') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(784, now);
+          osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.14);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        } else if (kind === 'chord') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+            gain.gain.setValueAtTime(0.06, now + idx * 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.04);
+            osc.stop(now + 0.46);
+          });
+        } else if (kind === 'soft') {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(260, now + 0.09);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        }
+      } catch {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      document.getElementById('sound-btn').textContent = state.soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+      if (state.soundEnabled) playTone('chime');
+    }
+
+    function fmtINR(n) {
+      const val = Number(n) || 0;
+      return (val < 0 ? '-₹' : '₹') + Math.abs(val).toLocaleString('en-IN');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      el.className = 'pop-in rounded-2xl bg-[#0c0d10] border border-yellow-400/60 px-4 py-2.5 text-xs font-extrabold text-yellow-300 shadow-xl';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    function ensureMonthBucket(ym) {
+      if (!state.months[ym]) {
+        state.months[ym] = { days: {} };
+      }
+      return state.months[ym];
+    }
+
+    function getDayTotal(rec) {
+      const m = Number(rec?.morning) || 0;
+      const e = Number(rec?.evening) || 0;
+      return m + e;
+    }
+
+    function computeMetrics() {
+      const ist = getISTInfo();
+      const bucket = ensureMonthBucket(ist.ym);
+      const daysMap = bucket.days || {};
+
+      let earnedSoFar = 0;
+      for (const rec of Object.values(daysMap)) {
+        earnedSoFar += getDayTotal(rec);
+      }
+
+      const target = Math.max(1, Number(state.targetAmount) || 20000);
+      const balanceLeft = Math.max(0, target - earnedSoFar);
+      const remainingDaysInclusive = Math.max(1, ist.daysInMonth - ist.day + 1);
+      const daysLeftAfterToday = Math.max(0, ist.daysInMonth - ist.day);
+
+      const todayRec = daysMap[ist.isoDate] || { morning: 0, evening: 0 };
+      const todayEarned = getDayTotal(todayRec);
+
+      const earnedBeforeToday = Math.max(0, earnedSoFar - todayEarned);
+      const balanceBeforeToday = Math.max(0, target - earnedBeforeToday);
+      const todayBaselineQuota = Math.ceil(balanceBeforeToday / remainingDaysInclusive);
+
+      // Once today has an entry, today is over — pace across daysLeftAfterToday (from tomorrow)
+      const isTodayDone = todayEarned > 0;
+      const activePaceDays = isTodayDone ? Math.max(1, daysLeftAfterToday) : remainingDaysInclusive;
+      const dailyQuotaNeeded = balanceLeft === 0 ? 0 : Math.ceil(balanceLeft / activePaceDays);
+
+      const remainingToday = (balanceLeft === 0 || isTodayDone) ? 0 : Math.max(0, todayBaselineQuota - todayEarned);
+      const pct = Math.min(100, Math.round((earnedSoFar / target) * 100));
+
+      return {
+        ist,
+        bucket,
+        daysMap,
+        earnedSoFar,
+        target,
+        balanceLeft,
+        remainingDaysInclusive,
+        daysLeftAfterToday,
+        activePaceDays,
+        isTodayDone,
+        dailyQuotaNeeded,
+        todayEarned,
+        remainingToday,
+        pct
+      };
+    }
+
+    function updateLiveEntryPreview() {
+      const m = Number(document.getElementById('morning-input').value) || 0;
+      const e = Number(document.getElementById('evening-input').value) || 0;
+      document.getElementById('live-day-total').textContent = fmtINR(m + e);
+    }
+
+    function renderApp() {
+      const m = computeMetrics();
+      document.getElementById('ist-cycle-label').textContent = `${m.ist.monthName} • IST`;
+      document.getElementById('sound-btn').textContent = state.soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+
+      // Target Page
+      document.getElementById('target-display-amount').textContent = fmtINR(m.target);
+      document.getElementById('target-input').value = m.target;
+      document.getElementById('earned-month-amount').textContent = fmtINR(m.earnedSoFar);
+      document.getElementById('target-progress-pct').textContent = `${m.pct}%`;
+      document.getElementById('target-progress-bar').style.width = `${m.pct}%`;
+      document.getElementById('month-balance-left').textContent = fmtINR(m.balanceLeft);
+      document.getElementById('remaining-today-amount').textContent = fmtINR(m.remainingToday);
+      document.getElementById('days-left-badge').textContent = `${m.daysLeftAfterToday} days left after today`;
+
+      const reminderEl = document.getElementById('pacing-reminder-text');
+      if (m.earnedSoFar >= m.target) {
+        reminderEl.textContent = `Target reached! You crossed ${fmtINR(m.target)} this month.`;
+      } else if (m.isTodayDone) {
+        reminderEl.textContent = m.daysLeftAfterToday > 0
+          ? `Today done! Pace from tomorrow: ${fmtINR(m.dailyQuotaNeeded)}/day across ${m.daysLeftAfterToday}d.`
+          : `Last day of month logged! Remaining balance: ${fmtINR(m.balanceLeft)}.`;
+      } else {
+        reminderEl.textContent = `Need ${fmtINR(m.remainingToday)} today (Pace: ${fmtINR(m.dailyQuotaNeeded)}/day across ${m.remainingDaysInclusive}d).`;
+      }
+      document.getElementById('today-logged-sub').textContent =
+        `Today logged: ${fmtINR(m.todayEarned)} • Month left: ${fmtINR(m.balanceLeft)}`;
+
+      // Entry Page
+      document.getElementById('entry-today-date').textContent = `Today: ${m.ist.displayDate} (IST)`;
+      document.getElementById('entry-rem-today').textContent = fmtINR(m.remainingToday);
+
+      const sortedKeys = Object.keys(m.daysMap).sort((a, b) => b.localeCompare(a));
+      document.getElementById('ledger-days-count').textContent = `${sortedKeys.length} ${sortedKeys.length === 1 ? 'day' : 'days'}`;
+
+      const tbody = document.getElementById('shifts-table-body');
+      if (sortedKeys.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="3" class="py-10 px-4 text-center text-xs text-zinc-500">
+              No shifts entered for ${m.ist.monthName}. Add Morning or Evening above.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = sortedKeys.map(dateKey => {
+          const rec = m.daysMap[dateKey];
+          const mVal = Number(rec.morning) || 0;
+          const eVal = Number(rec.evening) || 0;
+          const tot = mVal + eVal;
+          const shortDate = dateKey.slice(5).split('-').reverse().join('/');
+          return `
+            <tr onclick="openEditDayModal('${dateKey}')" class="cursor-pointer hover:bg-zinc-900/75 active:bg-yellow-400/10 transition">
+              <td class="py-3.5 px-3.5 font-semibold text-zinc-200">
+                <div class="text-[10px] text-zinc-500">${shortDate}</div>
+                <div>${mVal > 0 ? fmtINR(mVal) : '—'}</div>
+              </td>
+              <td class="py-3.5 px-3.5 font-semibold text-zinc-200">
+                <div class="text-[10px] text-transparent">.</div>
+                <div>${eVal > 0 ? fmtINR(eVal) : '—'}</div>
+              </td>
+              <td class="py-3.5 px-3.5 text-right font-black text-yellow-400">
+                <div class="text-[10px] text-transparent">.</div>
+                <div>${fmtINR(tot)}</div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // History Page (Monthly totals)
+      const monthKeys = Object.keys(state.months).sort((a, b) => b.localeCompare(a));
+      const histBox = document.getElementById('history-months-list');
+      if (monthKeys.length === 0) {
+        histBox.innerHTML = `<div class="text-xs text-zinc-500 text-center py-8">No monthly history yet.</div>`;
+      } else {
+        histBox.innerHTML = monthKeys.map(ym => {
+          const dMap = state.months[ym]?.days || {};
+          let sum = 0;
+          for (const r of Object.values(dMap)) sum += getDayTotal(r);
+          const [yy, mm] = ym.split('-');
+          const label = new Date(Date.UTC(Number(yy), Number(mm) - 1, 1)).toLocaleDateString('en-US', {
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'UTC'
+          });
+          const isCurrent = ym === m.ist.ym;
+          return `
+            <div class="rounded-2xl bg-[#050507] border ${isCurrent ? 'border-yellow-400/40' : 'border-zinc-800/90'} p-4 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-extrabold text-white">${label}</div>
+                <div class="text-[11px] text-zinc-400 mt-0.5">${isCurrent ? 'Active IST Month' : 'Past Month'}</div>
+              </div>
+              <div class="text-lg font-black text-yellow-400">${fmtINR(sum)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function switchPage(pageName) {
+      activePage = pageName;
+      playTone('soft');
+      ['target', 'entry', 'history'].forEach(p => {
+        const sec = document.getElementById(`page-${p}`);
+        const btn = document.getElementById(`tab-btn-${p}`);
+        if (p === pageName) {
+          sec.classList.remove('hidden');
+          sec.classList.remove('page-enter');
+          void sec.offsetWidth;
+          sec.classList.add('page-enter');
+          btn.className = 'py-4 text-xs font-black text-yellow-400 border-t-2 border-yellow-400 transition';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'py-4 text-xs font-bold text-zinc-400 border-t-2 border-transparent transition';
+        }
+      });
+      renderApp();
+    }
+
+    function toggleTargetEditor() {
+      const box = document.getElementById('target-edit-box');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        document.getElementById('target-input').focus();
+      }
+    }
+
+    function saveTargetAmount() {
+      const val = Number(document.getElementById('target-input').value);
+      if (!val || val <= 0) return;
+      state.targetAmount = val;
+      saveState();
+      document.getElementById('target-edit-box').classList.add('hidden');
+      playTone('chime');
+      renderApp();
+      showToast(`Target updated to ${fmtINR(val)}`);
+    }
+
+    function saveShiftEntry(e) {
+      e.preventDefault();
+      const mInput = document.getElementById('morning-input').value;
+      const eInput = document.getElementById('evening-input').value;
+      const addM = mInput === '' ? 0 : Math.max(0, Number(mInput) || 0);
+      const addE = eInput === '' ? 0 : Math.max(0, Number(eInput) || 0);
+
+      if (mInput === '' && eInput === '') return;
+
+      const ist = getISTInfo();
+      const bucket = ensureMonthBucket(ist.ym);
+      const existing = bucket.days[ist.isoDate] || { morning: 0, evening: 0 };
+
+      bucket.days[ist.isoDate] = {
+        morning: (Number(existing.morning) || 0) + addM,
+        evening: (Number(existing.evening) || 0) + addE
+      };
+
+      saveState();
+      document.getElementById('morning-input').value = '';
+      document.getElementById('evening-input').value = '';
+      updateLiveEntryPreview();
+
+      const updatedMetrics = computeMetrics();
+      if (updatedMetrics.earnedSoFar >= updatedMetrics.target) {
+        playTone('chord');
+      } else {
+        playTone('chime');
+      }
+
+      renderApp();
+      showToast(`Saved • Pace from tomorrow: ${fmtINR(updatedMetrics.dailyQuotaNeeded)}/day`);
+    }
+
+    function openEditDayModal(dateKey) {
+      editingDayKey = dateKey;
+      const ist = getISTInfo();
+      const rec = state.months[ist.ym]?.days?.[dateKey] || { morning: 0, evening: 0 };
+      document.getElementById('edit-modal-title').textContent = `Edit ${dateKey.split('-').reverse().join('/')}`;
+      document.getElementById('edit-modal-sub').textContent = `Current total: ${fmtINR(getDayTotal(rec))}`;
+      document.getElementById('edit-morning-input').value = rec.morning || '';
+      document.getElementById('edit-evening-input').value = rec.evening || '';
+      document.getElementById('edit-day-modal').classList.remove('hidden');
+      document.getElementById('edit-day-modal').classList.add('flex');
+    }
+
+    function closeEditDayModal() {
+      editingDayKey = null;
+      document.getElementById('edit-day-modal').classList.add('hidden');
+      document.getElementById('edit-day-modal').classList.remove('flex');
+    }
+
+    function saveDayEdit(e) {
+      e.preventDefault();
+      if (!editingDayKey) return;
+      const ist = getISTInfo();
+      const bucket = ensureMonthBucket(ist.ym);
+      const mVal = Math.max(0, Number(document.getElementById('edit-morning-input').value) || 0);
+      const eVal = Math.max(0, Number(document.getElementById('edit-evening-input').value) || 0);
+
+      if (mVal === 0 && eVal === 0) {
+        delete bucket.days[editingDayKey];
+      } else {
+        bucket.days[editingDayKey] = { morning: mVal, evening: eVal };
+      }
+
+      saveState();
+      closeEditDayModal();
+      playTone('chime');
+      renderApp();
+      showToast('Day entry updated');
+    }
+
+    function deleteSelectedDay() {
+      if (!editingDayKey) return;
+      const ist = getISTInfo();
+      const bucket = ensureMonthBucket(ist.ym);
+      delete bucket.days[editingDayKey];
+      saveState();
+      closeEditDayModal();
+      playTone('soft');
+      renderApp();
+      showToast('Day entry deleted');
+    }
+
+    function resetCurrentMonthData() {
+      const ist = getISTInfo();
+      state.months[ist.ym] = { days: {} };
+      saveState();
+      playTone('soft');
+      renderApp();
+      showToast(`${ist.monthName} reset to ₹0`);
+    }
+
+    function exportApexJSON() {
+      const ist = getISTInfo();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `apex20k-backup-${ist.isoDate}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON');
+    }
+
+    function importApexJSON(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+          state = { ...defaultState(), ...parsed };
+          saveState();
+          playTone('chime');
+          renderApp();
+          showToast('Imported backup');
+        } catch {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function checkMonthRollover() {
+      const nowYM = getISTInfo().ym;
+      if (nowYM !== currentISTMonth) {
+        currentISTMonth = nowYM;
+        ensureMonthBucket(nowYM);
+        saveState();
+        renderApp();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkMonthRollover();
+    });
+    setInterval(checkMonthRollover, 30000);
+
+    ensureMonthBucket(currentISTMonth);
+    saveState();
+    renderApp();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
